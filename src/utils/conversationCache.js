@@ -4,7 +4,7 @@ function getCacheKey(userId) {
 
 export function readCachedConversations(userId) {
   try {
-    const raw = sessionStorage.getItem(getCacheKey(userId));
+    const raw = localStorage.getItem(getCacheKey(userId));
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
@@ -13,7 +13,7 @@ export function readCachedConversations(userId) {
 
 export function writeCachedConversations(userId, items) {
   try {
-    sessionStorage.setItem(getCacheKey(userId), JSON.stringify(items));
+    localStorage.setItem(getCacheKey(userId), JSON.stringify(items));
   } catch {
     // Ignore storage quota errors
   }

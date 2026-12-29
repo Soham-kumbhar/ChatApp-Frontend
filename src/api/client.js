@@ -36,6 +36,9 @@ export async function refreshAccessToken() {
 }
 
 async function rawRequest(path, { method = "GET", body, auth = true } = {}) {
+  if (auth && !inMemoryAccessToken && pendingRefresh) {
+    await pendingRefresh;
+  }
   const headers = { "Content-Type": "application/json" };
   if (auth && inMemoryAccessToken) {
     headers.Authorization = `Bearer ${inMemoryAccessToken}`;

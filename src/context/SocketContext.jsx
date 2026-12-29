@@ -6,14 +6,14 @@ import { useAuth } from "./AuthContext.jsx";
 const SocketContext = createContext(null);
 
 export function SocketProvider({ children }) {
-  const { user } = useAuth();
+  const { user, accessTokenReady } = useAuth();
   const [socket, setSocket] = useState(null);
   const [connected, setConnected] = useState(false);
   const [presenceMap, setPresenceMap] = useState({});
 
   useEffect(() => {
     const token = getAccessToken();
-    if (!user || !token) {
+    if (!user || !accessTokenReady || !token) {
       setSocket((prev) => {
         if (prev) prev.disconnect();
         return null;
@@ -81,7 +81,7 @@ export function SocketProvider({ children }) {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       s.disconnect();
     };
-  }, [user]);
+  }, [user, accessTokenReady]);
 
   return (
     <SocketContext.Provider value={{ socket, connected, presenceMap }}>
