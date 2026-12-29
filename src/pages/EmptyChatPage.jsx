@@ -22,10 +22,10 @@ export function EmptyChatPage() {
   }, []);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] min-h-screen bg-surface">
-      <ChatSidebar conversations={conversations} />
+    <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] lg:grid-cols-[320px_1fr] h-dvh bg-surface overflow-hidden">
+      <ChatSidebar conversations={conversations} className="flex" />
 
-      <main className="flex flex-col items-center justify-center min-h-screen bg-surface p-gutter-xl text-center">
+      <main className="hidden md:flex flex-col items-center justify-center h-full bg-surface p-gutter-xl text-center min-w-0">
         <div className="max-w-sm flex flex-col items-center gap-gutter-md">
           <div className="w-14 h-14 rounded-full bg-primary-tint text-primary flex items-center justify-center">
             <span className="material-symbols-outlined text-[28px]" aria-hidden="true">

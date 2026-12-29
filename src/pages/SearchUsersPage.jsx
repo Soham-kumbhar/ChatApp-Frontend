@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../api/client.js";
 import { Avatar } from "../components/Avatar.jsx";
 import { ChatSidebar } from "../components/ChatSidebar.jsx";
@@ -85,14 +85,23 @@ export function SearchUsersPage() {
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] min-h-screen bg-surface">
-      <ChatSidebar conversations={conversations} />
+    <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] lg:grid-cols-[320px_1fr] h-dvh bg-surface overflow-hidden">
+      <ChatSidebar conversations={conversations} className="hidden md:flex" />
 
-      <main className="flex flex-col min-h-screen bg-surface">
+      <main className="flex flex-col h-dvh bg-surface min-h-0 min-w-0 overflow-y-auto">
         {/* Page Header */}
-        <header className="px-gutter-xl py-gutter-lg border-b border-outline-variant flex flex-wrap items-center justify-between gap-gutter-md bg-surface">
-          <div>
-            <h1 className="font-headline text-[22px] leading-[28px] font-semibold tracking-[-0.2px] text-on-surface">
+        <header className="px-gutter-md md:px-gutter-xl py-gutter-md md:py-gutter-lg border-b border-outline-variant flex items-center gap-gutter-sm md:gap-gutter-md bg-surface shrink-0">
+          <Link
+            to="/"
+            aria-label="Back to conversations"
+            className="md:hidden inline-flex items-center justify-center w-9 h-9 -ml-1 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-120 shrink-0"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              arrow_back
+            </span>
+          </Link>
+          <div className="min-w-0">
+            <h1 className="font-headline text-[20px] md:text-[22px] leading-[26px] md:leading-[28px] font-semibold tracking-[-0.2px] text-on-surface">
               Search Users
             </h1>
             <p className="text-[13px] leading-[18px] text-on-surface-variant">
@@ -102,7 +111,7 @@ export function SearchUsersPage() {
         </header>
 
         {/* Main Search Content */}
-        <section className="flex-1 px-gutter-xl py-gutter-xl max-w-4xl w-full mx-auto flex flex-col gap-gutter-xl">
+        <section className="flex-1 px-gutter-md md:px-gutter-xl py-gutter-lg md:py-gutter-xl max-w-4xl w-full mx-auto flex flex-col gap-gutter-lg md:gap-gutter-xl">
           <div className="flex flex-col gap-gutter-sm">
             <label className="relative flex items-center w-full">
               <span className="sr-only">Search registered users by username or email</span>
@@ -165,7 +174,7 @@ export function SearchUsersPage() {
               {results.map((person) => (
                 <div
                   key={person.userId}
-                  className="border border-outline-variant rounded-md p-gutter-lg flex items-center justify-between gap-gutter-md bg-surface hover:border-outline transition-colors duration-120"
+                  className="border border-outline-variant rounded-md p-gutter-md md:p-gutter-lg flex flex-wrap sm:flex-nowrap items-center justify-between gap-gutter-sm md:gap-gutter-md bg-surface hover:border-outline transition-colors duration-120"
                 >
                   <div className="flex items-center gap-gutter-md min-w-0">
                     <Avatar

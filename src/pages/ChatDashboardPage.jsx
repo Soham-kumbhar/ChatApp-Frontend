@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { apiRequest } from "../api/client.js";
 import { Avatar } from "../components/Avatar.jsx";
 import { ChatSidebar } from "../components/ChatSidebar.jsx";
@@ -257,14 +257,27 @@ export function ChatDashboardPage() {
   const peerOnline = Boolean(peer?.userId && presenceMap[peer.userId]);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] h-screen bg-surface overflow-hidden">
-      <ChatSidebar conversations={conversations} activeConversationId={conversationId} />
+    <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] lg:grid-cols-[320px_1fr] h-dvh bg-surface overflow-hidden">
+      <ChatSidebar
+        conversations={conversations}
+        activeConversationId={conversationId}
+        className="hidden md:flex"
+      />
 
       {/* Right Chat Panel */}
-      <main className="flex flex-col h-screen bg-surface min-h-0">
+      <main className="flex flex-col h-dvh bg-surface min-h-0 min-w-0">
         {/* Selected User Header */}
-        <header className="px-gutter-xl py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-md bg-surface shrink-0">
-          <div className="flex items-center gap-gutter-md min-w-0">
+        <header className="px-gutter-md md:px-gutter-xl py-gutter-sm md:py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm md:gap-gutter-md bg-surface shrink-0">
+          <div className="flex items-center gap-gutter-sm md:gap-gutter-md min-w-0">
+            <Link
+              to="/"
+              aria-label="Back to conversations"
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 -ml-1 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-120 shrink-0"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                arrow_back
+              </span>
+            </Link>
             <Avatar
               name={peer.displayName || peer.username}
               avatarUrl={peer.avatarUrl}
@@ -275,7 +288,7 @@ export function ChatDashboardPage() {
               <h1 className="text-[16px] leading-[22px] font-semibold text-on-surface truncate">
                 {peer.displayName || peer.username}
               </h1>
-              <p className="text-[12px] font-medium text-outline">
+              <p className="text-[12px] font-medium text-outline truncate">
                 {peerTyping ? "Typing..." : peerOnline ? "Active now" : "Offline"}
               </p>
             </div>
@@ -287,7 +300,7 @@ export function ChatDashboardPage() {
           ref={messageAreaRef}
           onScroll={handleScroll}
           aria-label="Message history"
-          className="flex-1 px-gutter-xl py-gutter-xl flex flex-col gap-gutter-lg overflow-y-auto bg-surface"
+          className="flex-1 px-gutter-md md:px-gutter-xl py-gutter-lg md:py-gutter-xl flex flex-col gap-gutter-md md:gap-gutter-lg overflow-y-auto bg-surface min-h-0"
         >
           {hasMore && (
             <div className="flex justify-center">
@@ -310,7 +323,7 @@ export function ChatDashboardPage() {
                 className={`flex flex-col gap-gutter-xs ${isMe ? "items-end" : "items-start"}`}
               >
                 <div
-                  className={`max-w-lg px-gutter-lg py-gutter-md rounded-md ${
+                  className={`max-w-[82%] sm:max-w-[75%] lg:max-w-lg px-gutter-md md:px-gutter-lg py-gutter-sm md:py-gutter-md rounded-md ${
                     isMe
                       ? "bg-primary-container text-on-primary-container"
                       : "bg-surface-container text-on-surface"
@@ -330,8 +343,8 @@ export function ChatDashboardPage() {
         </section>
 
         {/* Message Input Composer */}
-        <footer className="px-gutter-xl py-gutter-md border-t border-outline-variant bg-surface shrink-0">
-          <form onSubmit={handleSend} className="flex items-center gap-gutter-md">
+        <footer className="px-gutter-md md:px-gutter-xl py-gutter-sm md:py-gutter-md border-t border-outline-variant bg-surface shrink-0">
+          <form onSubmit={handleSend} className="flex items-center gap-gutter-sm md:gap-gutter-md">
             <label htmlFor="message-input" className="sr-only">
               Type a message
             </label>
@@ -342,17 +355,18 @@ export function ChatDashboardPage() {
               value={draft}
               onChange={handleDraftChange}
               placeholder="Type a message..."
-              className="flex-1 px-gutter-lg py-gutter-md rounded border border-outline-variant bg-surface-container-low text-[14px] leading-[20px] text-on-surface placeholder:text-outline focus:bg-surface focus:border-primary-container focus:ring-2 focus:ring-primary-tint focus:outline-none transition-colors duration-120"
+              className="flex-1 min-w-0 px-gutter-md md:px-gutter-lg py-gutter-sm md:py-gutter-md rounded border border-outline-variant bg-surface-container-low text-[14px] leading-[20px] text-on-surface placeholder:text-outline focus:bg-surface focus:border-primary-container focus:ring-2 focus:ring-primary-tint focus:outline-none transition-colors duration-120"
             />
             <button
               type="submit"
               disabled={!draft.trim()}
-              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-primary-container hover:bg-primary disabled:opacity-50 text-on-primary-container text-[14px] leading-[20px] font-semibold transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer shrink-0"
+              aria-label="Send message"
+              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md md:px-gutter-lg py-gutter-sm md:py-gutter-md rounded bg-primary-container hover:bg-primary disabled:opacity-50 text-on-primary-container text-[14px] leading-[20px] font-semibold transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer shrink-0"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 send
               </span>
-              <span>Send</span>
+              <span className="hidden sm:inline">Send</span>
             </button>
           </form>
         </footer>

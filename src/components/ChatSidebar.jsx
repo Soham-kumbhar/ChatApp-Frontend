@@ -15,7 +15,11 @@ function formatShortTime(iso) {
   return date.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-export function ChatSidebar({ conversations = [], activeConversationId = null }) {
+export function ChatSidebar({
+  conversations = [],
+  activeConversationId = null,
+  className = "",
+}) {
   const { user, logout } = useAuth();
   const { connected, presenceMap } = useSocket();
   const navigate = useNavigate();
@@ -45,7 +49,9 @@ export function ChatSidebar({ conversations = [], activeConversationId = null })
   });
 
   return (
-    <aside className="bg-surface-container-low border-r border-outline-variant flex flex-col min-h-screen">
+    <aside
+      className={`bg-surface-container-low md:border-r border-outline-variant flex flex-col h-full min-h-0 overflow-hidden ${className}`}
+    >
       {/* Brand Header */}
       <header className="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm">
         <Link to="/" className="flex items-center gap-gutter-sm">

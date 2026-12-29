@@ -27,8 +27,8 @@ export function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-gutter-xl bg-surface-container-low">
-      <div className="w-full max-w-md bg-surface border border-outline-variant rounded-md p-section shadow-sm flex flex-col gap-gutter-xl">
+    <main className="min-h-dvh flex flex-col items-center justify-center p-gutter-md sm:p-gutter-xl bg-surface-container-low">
+      <div className="w-full max-w-md bg-surface border border-outline-variant rounded-md p-gutter-xl sm:p-section shadow-sm flex flex-col gap-gutter-lg sm:gap-gutter-xl">
         {/* ChatApp Logo and Name */}
         <header className="flex flex-col items-center gap-gutter-md text-center">
           <div className="flex items-center gap-gutter-sm">
