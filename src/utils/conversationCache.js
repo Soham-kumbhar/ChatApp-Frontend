@@ -59,3 +59,47 @@ export function applyMessageToConversations(
   const next = [updated, ...prev.slice(0, index), ...prev.slice(index + 1)];
   return { items: next, found: true };
 }
+
+function getMessagesCacheKey(conversationId) {
+  return `chatapp:messages:${conversationId}`;
+}
+
+export function readCachedMessages(conversationId) {
+  if (!conversationId) return [];
+  try {
+    const raw = sessionStorage.getItem(getMessagesCacheKey(conversationId));
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function writeCachedMessages(conversationId, items) {
+  if (!conversationId || !Array.isArray(items)) return;
+  try {
+    // Keep only the newest 30 messages in cache so sessionStorage stays fast & small
+    sessionStorage.setItem(getMessagesCacheKey(conversationId), JSON.stringify(items.slice(-30)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+const inFlightPrefetches = new Set();
+
+export async function prefetchConversationMessages(conversationId, apiRequest) {
+  if (!conversationId || inFlightPrefetches.has(conversationId)) return;
+  if (readCachedMessages(conversationId).length > 0) return;
+
+  inFlightPrefetches.add(conversationId);
+  try {
+    const res = await apiRequest(
+      `/conversations/${encodeURIComponent(conversationId)}/messages?limit=30`
+    );
+    const items = res.data?.items || [];
+    writeCachedMessages(conversationId, items);
+  } catch {
+    // Ignore prefetch errors
+  } finally {
+    inFlightPrefetches.delete(conversationId);
+  }
+}

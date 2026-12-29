@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { apiRequest } from "../api/client.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useSocket } from "../context/SocketContext.jsx";
+import { prefetchConversationMessages } from "../utils/conversationCache.js";
 import { Avatar } from "./Avatar.jsx";
 
 function formatShortTime(iso) {
@@ -147,6 +149,8 @@ export function ChatSidebar({
                 <li key={conv.conversationId}>
                   <button
                     type="button"
+                    onMouseEnter={() => prefetchConversationMessages(conv.conversationId, apiRequest)}
+                    onTouchStart={() => prefetchConversationMessages(conv.conversationId, apiRequest)}
                     onClick={() => navigate(`/chat/${conv.conversationId}`)}
                     aria-selected={isSelected}
                     className={`w-full flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-left transition-colors duration-120 cursor-pointer ${

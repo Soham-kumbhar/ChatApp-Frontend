@@ -8,7 +8,9 @@ import { useSocket } from "../context/SocketContext.jsx";
 import {
   applyMessageToConversations,
   readCachedConversations,
+  readCachedMessages,
   writeCachedConversations,
+  writeCachedMessages,
 } from "../utils/conversationCache.js";
 
 function formatMessageTime(iso) {
@@ -35,7 +37,10 @@ export function ChatDashboardPage() {
     readCachedConversations(user?.userId)
   );
   const [activeConversation, setActiveConversation] = useState(null);
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState(() => readCachedMessages(conversationId));
+  const [loadingMessages, setLoadingMessages] = useState(
+    () => readCachedMessages(conversationId).length === 0
+  );
   const [nextCursor, setNextCursor] = useState(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -44,6 +49,8 @@ export function ChatDashboardPage() {
 
   const messageAreaRef = useRef(null);
   const typingTimeoutRef = useRef(null);
+  const socketRef = useRef(socket);
+  socketRef.current = socket;
 
   const loadConversations = useCallback(async () => {
     try {
@@ -86,22 +93,40 @@ export function ChatDashboardPage() {
   useEffect(() => {
     if (!conversationId) return;
     let active = true;
-    setMessages([]);
+    const cached = readCachedMessages(conversationId);
+    setMessages(cached);
+    setLoadingMessages(cached.length === 0);
     setNextCursor(null);
     setHasMore(false);
     setPeerTyping(false);
 
+    if (cached.length > 0) {
+      requestAnimationFrame(() => {
+        if (messageAreaRef.current) {
+          messageAreaRef.current.scrollTop = messageAreaRef.current.scrollHeight;
+        }
+      });
+    }
+
     (async () => {
       try {
-        const [convRes, msgRes] = await Promise.all([
-          apiRequest(`/conversations/${encodeURIComponent(conversationId)}`),
-          apiRequest(`/conversations/${encodeURIComponent(conversationId)}/messages?limit=30`),
-        ]);
+        const alreadyInSidebar = conversations.some((c) => c.conversationId === conversationId);
+        const msgPromise = apiRequest(
+          `/conversations/${encodeURIComponent(conversationId)}/messages?limit=30`
+        );
+        const convPromise = alreadyInSidebar
+          ? Promise.resolve(null)
+          : apiRequest(`/conversations/${encodeURIComponent(conversationId)}`);
+
+        const [convRes, msgRes] = await Promise.all([convPromise, msgPromise]);
         if (!active) return;
 
-        setActiveConversation(convRes.data.conversation);
+        if (convRes?.data?.conversation) {
+          setActiveConversation(convRes.data.conversation);
+        }
         const items = msgRes.data.items || [];
         setMessages(items);
+        writeCachedMessages(conversationId, items);
         setNextCursor(msgRes.meta?.nextCursor || null);
         setHasMore(Boolean(msgRes.meta?.hasMore));
 
@@ -116,21 +141,24 @@ export function ChatDashboardPage() {
         const latestUnread = [...items]
           .reverse()
           .find((m) => m.senderId !== user?.userId && m.status !== "READ");
-        if (latestUnread && socket) {
-          socket.emit("message:read", {
+        if (latestUnread && socketRef.current) {
+          socketRef.current.emit("message:read", {
             conversationId,
             messageId: latestUnread.messageId,
           });
         }
       } catch {
         // Handle access denied or missing conversation
+      } finally {
+        if (active) setLoadingMessages(false);
       }
     })();
 
     return () => {
       active = false;
     };
-  }, [conversationId, socket, user?.userId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId, user?.userId]);
 
   // Join Socket.IO conversation room & subscribe to live events
   useEffect(() => {
@@ -175,7 +203,9 @@ export function ChatDashboardPage() {
 
       setMessages((prev) => {
         if (prev.some((m) => m.messageId === message.messageId)) return prev;
-        return [...prev, message];
+        const next = [...prev, message];
+        writeCachedMessages(conversationId, next);
+        return next;
       });
 
       if (message.senderId !== user?.userId && document.visibilityState === "visible") {
@@ -280,7 +310,9 @@ export function ChatDashboardPage() {
           const saved = ack.data.message;
           setMessages((prev) => {
             if (prev.some((m) => m.messageId === saved.messageId)) return prev;
-            return [...prev, saved];
+            const next = [...prev, saved];
+            writeCachedMessages(conversationId, next);
+            return next;
           });
           updateSidebarFromMessage(saved);
         }
@@ -302,10 +334,15 @@ export function ChatDashboardPage() {
     }, 1500);
   };
 
+  const resolvedConversation =
+    (activeConversation?.conversationId === conversationId ? activeConversation : null) ||
+    conversations.find((c) => c.conversationId === conversationId) ||
+    null;
+
   const peer =
-    activeConversation?.participants?.find((p) => p.userId !== user?.userId) ||
+    resolvedConversation?.participants?.find((p) => p.userId !== user?.userId) ||
     (() => {
-      const pid = activeConversation?.participantUserIds?.find((id) => id !== user?.userId);
+      const pid = resolvedConversation?.participantUserIds?.find((id) => id !== user?.userId);
       return { userId: pid, displayName: pid || "Conversation", username: pid || "" };
     })();
 
@@ -367,6 +404,20 @@ export function ChatDashboardPage() {
               >
                 {loadingOlder ? "Loading older messages..." : "Load older messages"}
               </button>
+            </div>
+          )}
+
+          {loadingMessages && messages.length === 0 && (
+            <div className="flex flex-col gap-gutter-md py-gutter-sm">
+              <div className="flex justify-start">
+                <div className="h-10 w-44 rounded-md bg-surface-container animate-pulse" />
+              </div>
+              <div className="flex justify-end">
+                <div className="h-10 w-52 rounded-md bg-primary-tint animate-pulse" />
+              </div>
+              <div className="flex justify-start">
+                <div className="h-12 w-60 rounded-md bg-surface-container animate-pulse" />
+              </div>
             </div>
           )}
 
