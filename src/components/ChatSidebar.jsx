@@ -18,6 +18,7 @@ function formatShortTime(iso) {
 export function ChatSidebar({
   conversations = [],
   activeConversationId = null,
+  loading = false,
   className = "",
 }) {
   const { user, logout } = useAuth();
@@ -116,7 +117,19 @@ export function ChatSidebar({
 
       {/* Conversation List */}
       <nav aria-label="Conversations" className="flex-1 overflow-y-auto px-gutter-sm pb-gutter-md">
-        {filtered.length === 0 ? (
+        {loading && conversations.length === 0 ? (
+          <ul className="flex flex-col gap-gutter-xs px-gutter-xs">
+            {[0, 1, 2, 3].map((i) => (
+              <li key={i} className="flex items-center gap-gutter-md px-gutter-md py-gutter-sm">
+                <div className="w-10 h-10 rounded-full bg-surface-container animate-pulse shrink-0" />
+                <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                  <div className="h-3.5 w-28 rounded bg-surface-container animate-pulse" />
+                  <div className="h-3 w-40 rounded bg-surface-container-high animate-pulse" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : filtered.length === 0 ? (
           <p className="text-[13px] text-outline text-center py-gutter-xl px-gutter-md">
             {conversations.length === 0
               ? "No conversations yet. Click + above to find someone."

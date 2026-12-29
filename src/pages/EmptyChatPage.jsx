@@ -1,29 +1,75 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../api/client.js";
 import { ChatSidebar } from "../components/ChatSidebar.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
+import { useSocket } from "../context/SocketContext.jsx";
+import {
+  applyMessageToConversations,
+  readCachedConversations,
+  writeCachedConversations,
+} from "../utils/conversationCache.js";
 
 export function EmptyChatPage() {
-  const [conversations, setConversations] = useState([]);
+  const { user } = useAuth();
+  const { socket } = useSocket();
+  const [conversations, setConversations] = useState(() =>
+    readCachedConversations(user?.userId)
+  );
+  const [loading, setLoading] = useState(
+    () => readCachedConversations(user?.userId).length === 0
+  );
+
+  const loadConversations = useCallback(async () => {
+    try {
+      const res = await apiRequest("/conversations");
+      const items = res.data.items || [];
+      setConversations(items);
+      writeCachedConversations(user?.userId, items);
+    } catch {
+      // Keep cached list on transient error
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.userId]);
 
   useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const res = await apiRequest("/conversations");
-        if (active) setConversations(res.data.items || []);
-      } catch {
-        // Keep empty list on error
+    loadConversations();
+  }, [loadConversations]);
+
+  // Update chat list preview, unread badge & order directly from Socket.IO (0 extra HTTP calls)
+  useEffect(() => {
+    if (!socket) return;
+    const onMessageNew = ({ message }) => {
+      let shouldRefetch = false;
+      setConversations((prev) => {
+        const { items, found } = applyMessageToConversations(prev, message, {
+          currentUserId: user?.userId,
+        });
+        if (!found) {
+          shouldRefetch = true;
+          return prev;
+        }
+        writeCachedConversations(user?.userId, items);
+        return items;
+      });
+      if (shouldRefetch) {
+        loadConversations();
       }
-    })();
-    return () => {
-      active = false;
     };
-  }, []);
+    socket.on("message:new", onMessageNew);
+    return () => {
+      socket.off("message:new", onMessageNew);
+    };
+  }, [socket, user?.userId, loadConversations]);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] lg:grid-cols-[320px_1fr] h-dvh bg-surface overflow-hidden">
-      <ChatSidebar conversations={conversations} className="flex" />
+      <ChatSidebar
+        conversations={conversations}
+        loading={loading}
+        className="flex"
+      />
 
       <main className="hidden md:flex flex-col items-center justify-center h-full bg-surface p-gutter-xl text-center min-w-0">
         <div className="max-w-sm flex flex-col items-center gap-gutter-md">

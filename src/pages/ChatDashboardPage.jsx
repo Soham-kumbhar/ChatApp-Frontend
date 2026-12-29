@@ -5,6 +5,11 @@ import { Avatar } from "../components/Avatar.jsx";
 import { ChatSidebar } from "../components/ChatSidebar.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useSocket } from "../context/SocketContext.jsx";
+import {
+  applyMessageToConversations,
+  readCachedConversations,
+  writeCachedConversations,
+} from "../utils/conversationCache.js";
 
 function formatMessageTime(iso) {
   if (!iso) return "";
@@ -26,7 +31,9 @@ export function ChatDashboardPage() {
   const { user } = useAuth();
   const { socket, presenceMap } = useSocket();
 
-  const [conversations, setConversations] = useState([]);
+  const [conversations, setConversations] = useState(() =>
+    readCachedConversations(user?.userId)
+  );
   const [activeConversation, setActiveConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [nextCursor, setNextCursor] = useState(null);
@@ -41,11 +48,35 @@ export function ChatDashboardPage() {
   const loadConversations = useCallback(async () => {
     try {
       const res = await apiRequest("/conversations");
-      setConversations(res.data.items || []);
+      const items = res.data.items || [];
+      setConversations(items);
+      writeCachedConversations(user?.userId, items);
     } catch {
       // Ignore transient sidebar error
     }
-  }, []);
+  }, [user?.userId]);
+
+  const updateSidebarFromMessage = useCallback(
+    (message) => {
+      let shouldRefetch = false;
+      setConversations((prev) => {
+        const { items, found } = applyMessageToConversations(prev, message, {
+          currentUserId: user?.userId,
+          activeConversationId: conversationId,
+        });
+        if (!found) {
+          shouldRefetch = true;
+          return prev;
+        }
+        writeCachedConversations(user?.userId, items);
+        return items;
+      });
+      if (shouldRefetch) {
+        loadConversations();
+      }
+    },
+    [user?.userId, conversationId, loadConversations]
+  );
 
   useEffect(() => {
     loadConversations();
@@ -116,7 +147,7 @@ export function ChatDashboardPage() {
       }
 
       if (message.conversationId !== conversationId) {
-        loadConversations();
+        updateSidebarFromMessage(message);
         return;
       }
 
@@ -137,7 +168,7 @@ export function ChatDashboardPage() {
           messageAreaRef.current.scrollTop = messageAreaRef.current.scrollHeight;
         }
       });
-      loadConversations();
+      updateSidebarFromMessage(message);
     };
 
     const onMessageReceipt = ({ conversationId: convId, messageId, status }) => {
@@ -162,7 +193,7 @@ export function ChatDashboardPage() {
       socket.off("message:receipt", onMessageReceipt);
       socket.off("typing:update", onTypingUpdate);
     };
-  }, [socket, conversationId, user?.userId, loadConversations]);
+  }, [socket, conversationId, user?.userId, updateSidebarFromMessage]);
 
   // Cursor pagination: load older messages on scroll-up
   const loadOlderMessages = async () => {
@@ -227,7 +258,7 @@ export function ChatDashboardPage() {
             if (prev.some((m) => m.messageId === saved.messageId)) return prev;
             return [...prev, saved];
           });
-          loadConversations();
+          updateSidebarFromMessage(saved);
         }
       }
     );
