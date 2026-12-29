@@ -138,6 +138,28 @@ export function ChatDashboardPage() {
 
     socket.emit("conversation:join", { conversationId });
 
+    const onReconnect = async () => {
+      socket.emit("conversation:join", { conversationId });
+      try {
+        const msgRes = await apiRequest(
+          `/conversations/${encodeURIComponent(conversationId)}/messages?limit=30`
+        );
+        const latest = msgRes.data.items || [];
+        setMessages((prev) => {
+          const map = new Map(prev.map((m) => [m.messageId, m]));
+          for (const m of latest) {
+            map.set(m.messageId, m);
+          }
+          return Array.from(map.values()).sort(
+            (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
+          );
+        });
+        loadConversations();
+      } catch {
+        // Ignore transient sync error on reconnect
+      }
+    };
+
     const onMessageNew = ({ message }) => {
       if (message.senderId !== user?.userId) {
         socket.emit("message:delivered", {
@@ -183,17 +205,19 @@ export function ChatDashboardPage() {
       setPeerTyping(Boolean(isTyping));
     };
 
+    socket.on("connect", onReconnect);
     socket.on("message:new", onMessageNew);
     socket.on("message:receipt", onMessageReceipt);
     socket.on("typing:update", onTypingUpdate);
 
     return () => {
       socket.emit("conversation:leave", { conversationId });
+      socket.off("connect", onReconnect);
       socket.off("message:new", onMessageNew);
       socket.off("message:receipt", onMessageReceipt);
       socket.off("typing:update", onTypingUpdate);
     };
-  }, [socket, conversationId, user?.userId, updateSidebarFromMessage]);
+  }, [socket, conversationId, user?.userId, updateSidebarFromMessage, loadConversations]);
 
   // Cursor pagination: load older messages on scroll-up
   const loadOlderMessages = async () => {
